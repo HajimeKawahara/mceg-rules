@@ -1,69 +1,129 @@
 # MCEG Rules
 
-Carry a small, pinned rule into a study. The first rule checks the logic behind a limited
-claim about non-uniqueness. Two different elements of the same admissible set establish
-that the set has at least two elements. The true profile can remain unknown.
+Copy a small, pinned inference rule into a study and optionally replay its
+application in Lean. Each rule draws a conditional conclusion from premises
+that the study supplies.
+
+| Selection | Rule | Conclusion |
+| --- | --- | --- |
+| `two-witnesses` (default) | [`logic.nonuniqueness_from_two_witnesses`](mceg_rules/rule.json) | One admissible set contains two different elements. |
+| `lower-bound` | [`optimization.infeasible_from_lower_bound`](mceg_rules/lower_bound.rule.json) | No candidate in the specified domain meets the score cutoff. |
 
 ## Use the declarations offline
 
+The lower-bound rule is available in this checkout. The published 0.0.1
+package contains the two-witness rule. From the repository root, run
+
 ```sh
-python -m pip install mceg-rules==0.0.1
+python -m pip install .
 python -m mceg_rules mceg/inference/two-witnesses
+python -m mceg_rules --rule lower-bound mceg/inference/lower-bound
 ```
 
-The command creates a new directory and prints the SHA-256 of each file. Keep both
-files with the study. Use the rule ID and revision, the printed hashes and your own
-fixed domain, candidate class, data selection and tolerance. [MCEG](https://github.com/HajimeKawahara/mceg)
-0.6 or later reads applications. The packages install independently. The rule has
-no Python dependencies. Use `--proof` when copying to include the locked Lean
-project and optional evaluator.
+Each command creates a new directory containing `rule.json` and
+`vocabulary.json` and prints their SHA-256 digests. The equivalent Python
+call is `copy_to(directory, rule="lower-bound")` from `mceg_rules`. Use
+`--proof` or `proof=True` to include the locked Lean project and evaluator.
+The existing two-witness declaration and vocabulary retain their original bytes.
 
-## Reading the synthetic example
+Pin the rule ID, revision, both digests and the study's domain, data selection,
+score definition, units and tolerance. [MCEG](https://github.com/HajimeKawahara/mceg)
+0.6 or later reads applications. The packages install independently.
+Copying the files requires only the Python standard library.
 
-[The application excerpt](examples/application.json) contains the fields consumed
-by the proof check. The domain consists of functions on [0,1] with pointwise
-equality. The admitted functions have integrals within 0.02 of 0.34. The quadratic
-x² has integral 1/3 and residual 1/150. The constant 17/50 has zero residual.
-They differ at zero. These three observations supply the hypotheses. Distinct
-source paths alone cannot justify the inequality. The conclusion concerns the
-allowed set and leaves the underlying shape open.
+## Can two observations be fitted together?
+
+Suppose a single prediction x in [0, 5] must agree with measurements 0 and 5
+to within 2. Each observation can be fitted separately. For the joint test,
+define the score as the larger of the two absolute residuals.
+
+$$
+5 \le |x| + |x-5| \le 2 F(x), \qquad F(x) = \max(|x|, |x-5|).
+$$
+
+The triangle inequality gives a lower bound of 5/2 **everywhere** in the
+domain. Since 5/2 exceeds 2, no x passes both tests. At a cutoff of 5/2
+the midpoint passes. This is why the second premise is strict.
+
+| Structured statement | Meaning |
+| --- | --- |
+| `LowerBoundOn(d, f, l)` | Every x in d satisfies l ≤ f(x). |
+| `StrictlyAbove(l, t)` | t < l in the score's units. |
+| `NoFeasibleAtOrBelow(d, f, t)` | There is no x in d with f(x) ≤ t. |
+
+A failed search or the best sampled score cannot supply the first premise.
+For a surrogate, a bound applies to that surrogate. Extending it to the
+underlying model requires a separate argument, such as a uniform error bound
+small enough to preserve the strict gap. A change in data selection or
+weighting requires checking the bound for the new score.
+
+### Run the synthetic study
+
+[The example](examples/lower_bound.py) checks the exact fractions, records
+the two premise reviews separately and supplies an independent direct result.
+The first observation requires x ≤ 2 and the second requires x ≥ 3. The
+example records are illustrative. In a real study, assess each premise
+against its own evidence before adopting it.
+
+```sh
+python -m pip install mceg==0.6.0
+out=$(mktemp -d)
+python -m examples.lower_bound "$out/pair"
+mceg state "$out/pair/study.json" --freeze "$out/record.json"
+mceg state "$out/pair/study.json" --verify "$out/record.json" --export "$out/candidate"
+(cd "$out/candidate" && mceg state study.json --verify release.json --json) > "$out/state.json"
+```
+
+The derivation `no_joint_fit@1` should be `conditional`. The MCEG check
+verifies the bindings and substitutions. It reports `not_replayed` for the
+separate Lean step. Run `python examples/lower_bound.py` without arguments
+to check just the arithmetic using the standard library.
+
+## Can two profiles pass the same test?
+
+[The two-witness application excerpt](examples/application.json) concerns
+functions on [0,1] with pointwise equality. The admitted functions have
+integrals within 0.02 of 0.34. The quadratic x² has integral 1/3 and residual
+1/150. The constant 17/50 has zero residual. They differ at zero. These three
+observations supply the hypotheses. Distinct source paths alone cannot justify
+the inequality. The conclusion concerns the allowed set and leaves the
+underlying shape open.
 
 ## Optional proof check
 
-From the repository root with elan installed, prepare the pinned toolchain and
-dependencies once. Use only trusted sources for the Lean project and evaluator.
+From the repository root with elan installed, prepare the pinned toolchain
+and dependencies once. Use only trusted sources for the project and evaluator.
 
 ```sh
-cd mceg_rules
-lake exe cache get Mathlib.Data.Set.Subsingleton
-lake build
-python check.py
-cd ..
+(cd mceg_rules && lake exe cache get Mathlib.Data.Set.Subsingleton && lake build)
+python mceg_rules/check.py
+python mceg_rules/check.py --rule lower-bound
 CHECK_LEAN=1 python -m unittest discover -s tests
 ```
 
-In a fresh trusted checkout or a reviewed copy, also check the application in an
-independently verified study. Generate the state yourself from the exported
-candidate. Pass the resulting JSON and the chosen ID to the built project's
-`check.py`, for example `python check.py --state /path/to/state.json --id profile_nonuniqueness@1`.
-The checker never loads Lean code or Python modules from the state file.
-The replay requires the specified toolchain and built dependencies. File and
-substitution checks in MCEG remain available without Lean.
+To replay the verified example above in the same shell, run
 
-The translation fixes Element to a Lean type, AdmissibleSet to a set over that
-type, Member to membership, Distinct to inequality and Nontrivial to
+```sh
+python mceg_rules/check.py --state "$out/state.json" --id no_joint_fit@1
+```
+
+In a copied proof project, run `python check.py` after building it. The
+checker selects the local rule by digest. With `--state` and `--id`, it
+selects the pinned application. Generate the state yourself from a verified
+export. The evaluator does not authenticate the supplied JSON.
+
+The two-witness translation maps elements to a Lean type and admissible sets
+to sets over it. Membership and inequality imply
 [Set.Nontrivial](https://leanprover-community.github.io/mathlib4_docs/Mathlib/Data/Set/Subsingleton.html).
-The test checks the declaration bytes, translates the actual rule and uses
-the compiled theorem to inhabit the translated type. For an application the
-three supplied atoms and the authored conclusion independently determine a
-second type. Only a fixed syntax and fresh identifiers reach Lean. CI checks
-the transitive axiom reports and rejects a changed premise and a changed target.
+The lower-bound translation maps the domain to a set and the score to a
+function into a preordered type. The bound and cutoff share that type.
 
-Both proofs are conditional. The translation, scientific meaning of the
-objects, integral values, observations and Python implementation remain
-separate trust assumptions. The package does not authenticate state JSON.
-Its evaluator checks one application at a time and makes no claim about
-other rules in a chain.
+Lean checks the translated rule and then the type formed from the supplied
+premises and authored conclusion. Only fixed syntax and identifiers from
+trusted declarations reach Lean. CI checks axiom reports and rejects
+altered premises and conclusions. Numeric comparisons, the global bound,
+the translation, empirical assumptions and Python implementation remain
+separate obligations. Replay checks one application at a time.
 
 ## Publishing
 

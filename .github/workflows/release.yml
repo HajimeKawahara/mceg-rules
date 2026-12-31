@@ -25,12 +25,13 @@ jobs:
           tar xzf elan.tar.gz
           ./elan-init -y --no-modify-path --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Verify the theorem
+      - name: Verify both theorems
         working-directory: mceg_rules
         run: |
           lake exe cache get Mathlib.Data.Set.Subsingleton
           lake build
           python check.py
+          python check.py --rule lower-bound
           git diff --exit-code -- lake-manifest.json
       - run: CHECK_LEAN=1 python -m unittest discover -s tests
       - name: Check distributions outside the source tree
@@ -41,10 +42,21 @@ jobs:
           python -m pip install dist/*.whl
           cd "$RUNNER_TEMP"
           python -m mceg_rules --proof example
+          python -m mceg_rules --proof --rule lower-bound lower
           python -c 'from mceg_rules.check import translate; print(translate())'
+          (cd lower && python -c 'from check import translate; print(translate())')
           if [ "$GITHUB_REF_TYPE" = tag ]; then
             test "$GITHUB_REF_NAME" = "v$(python -c 'from importlib.metadata import version; print(version("mceg-rules"))')"
           fi
+      - name: Verify and replay the synthetic study with the installed wheel
+        run: |
+          python -m pip install mceg==0.6.0
+          cd "$RUNNER_TEMP"
+          python "$GITHUB_WORKSPACE/examples/lower_bound.py" pair
+          mceg state pair/study.json --freeze record.json
+          mceg state pair/study.json --verify record.json --export candidate
+          (cd candidate && mceg state study.json --verify release.json --json) > state.json
+          python "$GITHUB_WORKSPACE/mceg_rules/check.py" --state state.json --id no_joint_fit@1
       - uses: actions/upload-artifact@v4
         with:
           name: dist

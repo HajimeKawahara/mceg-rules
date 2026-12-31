@@ -1,17 +1,56 @@
-"""Replay this one rule in a trusted Lean project. Never run project code from a study."""
+"""Replay one pinned rule in a trusted Lean project. Never run project code from a study."""
 import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
 import subprocess
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent
 RULE = "bb6da707099d395154db8d2ad80e77e7cc4a8cb4db894dc11e4e481fddc578bc"
 VOCAB = "3ab4883c10f7ce0b78aec70b3c9813e6be3256b6918dc8c10909ca6fa80ffef9"
-NAMES = ("left", "right", "distinct")
-PARAMETERS = ("a", "b", "s")
-SORTS = {"Element": "α", "AdmissibleSet": "Set α"}
-SYNTAX = {"Member": "{} ∈ {}", "Distinct": "{} ≠ {}", "Nontrivial": "Set.Nontrivial {}"}
+
+
+class Translation(NamedTuple):
+    prefix: str
+    rule: str
+    vocabulary: str
+    binders: str
+    theorem: str
+
+
+RULES = {
+    "two-witnesses": Translation("", RULE, VOCAB, "{α : Type}", "MCEGRules.twoWitnesses"),
+    "lower-bound": Translation(
+        "lower_bound.",
+        "e4d73a01314936c0f58d4f3222f6a4768da96406297253f70f60b04439dd6fed",
+        "c6119c6fe318a485484a7a8d49d7eb97c745085eba1903e5348a477d8e292d4e",
+        "{α β : Type} [Preorder β]", "MCEGRules.infeasibleFromLowerBound",
+    ),
+}
+SORTS = {
+    "Element": "α", "AdmissibleSet": "Set α",
+    "Domain": "Set α", "Score": "α → β", "Level": "β",
+}
+SYNTAX = {
+    "Member": "{} ∈ {}", "Distinct": "{} ≠ {}", "Nontrivial": "Set.Nontrivial {}",
+    "LowerBoundOn": "∀ x ∈ {0}, {2} ≤ {1} x",
+    "StrictlyAbove": "{1} < {0}",
+    "NoFeasibleAtOrBelow": "¬ ∃ x ∈ {0}, {1} x ≤ {2}",
+}
+
+
+def select(key=None, application=None):
+    if key is not None:
+        if key not in RULES:
+            raise ValueError(f"Unknown rule {key}")
+        return RULES[key]
+    digest = (application["rule"]["sha256"] if application is not None
+              else sha256((ROOT / "rule.json").read_bytes()).hexdigest())
+    for spec in RULES.values():
+        if spec.rule == digest:
+            return spec
+    raise ValueError("Unrecognized rule digest")
 
 
 def read(name, digest):
@@ -21,45 +60,59 @@ def read(name, digest):
     return json.loads(raw)
 
 
-def translate(application=None):
-    rule = read("rule.json", RULE)
-    vocabulary = read("vocabulary.json", VOCAB)
-    if rule["vocabulary_sha256"] != VOCAB:
-        raise ValueError("Vocabulary mismatch")
+def _translate(spec, application):
+    # A standalone copy contains one pair under the original, unprefixed names.
+    prefix = spec.prefix if (ROOT / (spec.prefix + "rule.json")).is_file() else ""
+    rule = read(prefix + "rule.json", spec.rule)
+    vocabulary = read(prefix + "vocabulary.json", spec.vocabulary)
+    if rule["vocabulary_sha256"] != spec.vocabulary or rule["proof_reference"] != spec.theorem:
+        raise ValueError("Vocabulary or theorem mismatch")
+    # Parameter and hypothesis order come from the byte-pinned declaration.
+    types = rule["variables"]
+    names = rule["premises"]
 
     def statement(name, premises, conclusion, args):
-        if set(premises) != set(NAMES) or set(args) != set(PARAMETERS) or len(set(args.values())) != 3:
-            raise ValueError("Expected three parameters, two different witnesses and three premises")
+        if (premises.keys() != names.keys() or args.keys() != types.keys()
+                or len(set(args.values())) != len(types)):
+            raise ValueError("Expected the declared premises and distinct argument references")
         # User strings only index the map. Generated code uses a closed alphabet.
-        variables = {args[k]: k for k in PARAMETERS}
-        types = rule["variables"]
+        variables = {args[k]: k for k in types}
 
         def atom(row):
             predicate = row["predicate"]
+            if predicate not in vocabulary["predicates"] or any(k not in variables for k in row["args"]):
+                raise ValueError("Unknown predicate or argument")
             terms = [variables[k] for k in row["args"]]
             if [types[t] for t in terms] != vocabulary["predicates"][predicate]["sorts"]:
                 raise ValueError("Ill-typed predicate")
             return SYNTAX[predicate].format(*terms)
 
-        params = " ".join(f"({k} : {SORTS[types[k]]})" for k in PARAMETERS)
-        hyps = " ".join(f"({k} : {atom(premises[k])})" for k in NAMES)
-        return (f"theorem {name} {{α : Type}} {params} {hyps} : {atom(conclusion)} :=\n"
-                "  MCEGRules.twoWitnesses a b s left right distinct\n")
+        params = " ".join(f"({k} : {SORTS[types[k]]})" for k in types)
+        hyps = " ".join(f"({k} : {atom(premises[k])})" for k in names)
+        return (f"theorem {name} {spec.binders} {params} {hyps} : {atom(conclusion)} :=\n"
+                f"  {spec.theorem} {' '.join(types)} {' '.join(names)}\n")
 
     result = "import MCEGRules\n"
-    result += statement("ruleCheck", rule["premises"], rule["conclusion"], {k: k for k in PARAMETERS})
+    result += statement("ruleCheck", names, rule["conclusion"], {k: k for k in types})
     if application is not None:
-        if (application["status"] != "conditional" or application["rule"]["sha256"] != RULE
-                or application["vocabulary"]["sha256"] != VOCAB):
+        if (application["status"] != "conditional" or application["rule"]["sha256"] != spec.rule
+                or application["vocabulary"]["sha256"] != spec.vocabulary):
             raise ValueError("Expected a resolved application of this exact rule")
+        if any("actual" not in v for v in application["premises"].values()):
+            raise ValueError("A premise is missing its supplied atom")
         inputs = {k: v["actual"] for k, v in application["premises"].items()}
         result += statement("applicationCheck", inputs, application["conclusion"], application["arguments"])
     return result
 
 
-def replay(application=None):
-    program = translate(application)
-    targets = ["MCEGRules.twoWitnesses", "ruleCheck"]
+def translate(application=None, *, rule=None):
+    return _translate(select(rule, application), application)
+
+
+def replay(application=None, *, rule=None):
+    spec = select(rule, application)
+    program = _translate(spec, application)
+    targets = [spec.theorem, "ruleCheck"]
     if application is not None:
         targets.append("applicationCheck")
     program += "".join(f"#print axioms {name}\n" for name in targets)
@@ -75,6 +128,7 @@ def replay(application=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rule", choices=RULES, help="Defaults to the application or local rule.json")
     parser.add_argument("--state", type=Path, help="Verified MCEG state JSON")
     parser.add_argument("--id", help="Derivation ID with @revision")
     opts = parser.parse_args()
@@ -86,4 +140,4 @@ if __name__ == "__main__":
         if state["invalid"] or state["release"]["status"] != "PASS" or "verified" not in state["release"]:
             parser.error("Supply the output of a successful state --verify --json")
         data = state["derivations"][opts.id]
-    replay(data)
+    replay(data, rule=opts.rule)
