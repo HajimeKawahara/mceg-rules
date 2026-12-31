@@ -1,0 +1,15 @@
+{
+  "format": "mceg-vocabulary-v1",
+  "id": "logic.eligibility",
+  "revision": "1",
+  "sorts": {
+    "Candidate": "An element of the fixed domain under the declared protocol.",
+    "Eligibility": "The eligibility predicate on this domain for the specified purpose.",
+    "Condition": "A testable condition on the same domain."
+  },
+  "predicates": {
+    "Requires": {"sorts": ["Eligibility", "Condition"], "meaning": "Every eligible candidate satisfies this condition."},
+    "Fails": {"sorts": ["Candidate", "Condition"], "meaning": "The specified condition is false for this candidate. Missing evidence leaves this premise open."},
+    "Ineligible": {"sorts": ["Candidate", "Eligibility"], "meaning": "This candidate does not satisfy this eligibility predicate."}
+  }
+}

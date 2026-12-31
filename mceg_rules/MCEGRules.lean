@@ -13,4 +13,8 @@ theorem infeasibleFromLowerBound {α β : Type} [Preorder β]
   rintro ⟨x, hx, fits⟩
   exact (not_le_of_gt gap) (le_trans (bound x hx) fits)
 
+theorem ineligibleFromFailedCondition {α : Type} (x : α) (e c : α → Prop)
+    (necessary : ∀ y, e y → c y) (failure : ¬ c x) : ¬ e x :=
+  fun eligible => failure (necessary x eligible)
+
 end MCEGRules

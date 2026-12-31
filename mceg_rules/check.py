@@ -27,16 +27,26 @@ RULES = {
         "c6119c6fe318a485484a7a8d49d7eb97c745085eba1903e5348a477d8e292d4e",
         "{α β : Type} [Preorder β]", "MCEGRules.infeasibleFromLowerBound",
     ),
+    "failed-condition": Translation(
+        "failed_condition.",
+        "6d2db1f97cfaee6936723495359c87cacd27fa1a7375485ed6d6d8908ec5253c",
+        "366f471c36d864f2824706602ff66487f5e73f6b349d237565a52f3db8c3dfe1",
+        "{α : Type}", "MCEGRules.ineligibleFromFailedCondition",
+    ),
 }
 SORTS = {
     "Element": "α", "AdmissibleSet": "Set α",
     "Domain": "Set α", "Score": "α → β", "Level": "β",
+    "Candidate": "α", "Eligibility": "α → Prop", "Condition": "α → Prop",
 }
 SYNTAX = {
     "Member": "{} ∈ {}", "Distinct": "{} ≠ {}", "Nontrivial": "Set.Nontrivial {}",
     "LowerBoundOn": "∀ x ∈ {0}, {2} ≤ {1} x",
     "StrictlyAbove": "{1} < {0}",
     "NoFeasibleAtOrBelow": "¬ ∃ x ∈ {0}, {1} x ≤ {2}",
+    "Requires": "∀ y, {0} y → {1} y",
+    "Fails": "¬ {1} {0}",
+    "Ineligible": "¬ {1} {0}",
 }
 
 
