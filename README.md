@@ -8,16 +8,18 @@ that the study supplies.
 | --- | --- | --- |
 | `two-witnesses` (default) | [`logic.nonuniqueness_from_two_witnesses`](mceg_rules/rule.json) | One admissible set contains two different elements. |
 | `lower-bound` | [`optimization.infeasible_from_lower_bound`](mceg_rules/lower_bound.rule.json) | No candidate in the specified domain meets the score cutoff. |
+| `failed-condition` | [`logic.ineligibility_from_failed_necessary_condition`](mceg_rules/failed_condition.rule.json) | One candidate fails a necessary condition for the specified purpose. |
 
 ## Use the declarations offline
 
-The lower-bound rule is available in this checkout. The published 0.0.1
+The lower-bound and failed-condition rules are available in this checkout. The published 0.0.1
 package contains the two-witness rule. From the repository root, run
 
 ```sh
 python -m pip install .
 python -m mceg_rules mceg/inference/two-witnesses
 python -m mceg_rules --rule lower-bound mceg/inference/lower-bound
+python -m mceg_rules --rule failed-condition mceg/inference/failed-condition
 ```
 
 Each command creates a new directory containing `rule.json` and
@@ -30,6 +32,38 @@ Pin the rule ID, revision, both digests and the study's domain, data selection,
 score definition, units and tolerance. [MCEG](https://github.com/HajimeKawahara/mceg)
 0.6 or later reads applications. The packages install independently.
 Copying the files requires only the Python standard library.
+
+## Does this candidate qualify?
+
+A protocol requires at least eight successes in ten fixed checks before
+a run can advance. A candidate with seven successes fails that condition.
+The conclusion applies only to this candidate under this protocol.
+
+| Structured statement | Meaning |
+| --- | --- |
+| `Requires(e, c)` | Every candidate eligible under e satisfies c. |
+| `Fails(x, c)` | Candidate x fails c. |
+| `Ineligible(x, e)` | Candidate x is ineligible under e. |
+
+Pin the domain, protocol revision, candidate and exact condition, including
+how any uncertainty enters the comparison. An unknown result leaves
+`failure` open. Eight successes satisfy the count requirement but other
+conditions may still apply. The rule neither grants access to data nor
+predicts what an unopened observation would show.
+
+The [synthetic study](examples/failed_condition.py) carries the protocol
+as an explicit assumption and binds the observed shortfall to its own
+review. The count concerns the ten fixed checks only. To verify and replay
+the example, install MCEG 0.6 and prepare the Lean project as described below.
+
+```sh
+out=$(mktemp -d)
+python -m examples.failed_condition "$out/screen"
+mceg state "$out/screen/study.json" --freeze "$out/record.json"
+mceg state "$out/screen/study.json" --verify "$out/record.json" --export "$out/candidate"
+(cd "$out/candidate" && mceg state study.json --verify release.json --json) > "$out/state.json"
+python mceg_rules/check.py --state "$out/state.json" --id ineligible@1
+```
 
 ## Can two observations be fitted together?
 
@@ -98,6 +132,7 @@ and dependencies once. Use only trusted sources for the project and evaluator.
 (cd mceg_rules && lake exe cache get Mathlib.Data.Set.Subsingleton && lake build)
 python mceg_rules/check.py
 python mceg_rules/check.py --rule lower-bound
+python mceg_rules/check.py --rule failed-condition
 CHECK_LEAN=1 python -m unittest discover -s tests
 ```
 
@@ -117,6 +152,8 @@ to sets over it. Membership and inequality imply
 [Set.Nontrivial](https://leanprover-community.github.io/mathlib4_docs/Mathlib/Data/Set/Subsingleton.html).
 The lower-bound translation maps the domain to a set and the score to a
 function into a preordered type. The bound and cutoff share that type.
+The failed-condition translation maps eligibility and its necessary condition
+to predicates on a shared candidate type. Lean applies modus tollens at x.
 
 Lean checks the translated rule and then the type formed from the supplied
 premises and authored conclusion. Only fixed syntax and identifiers from

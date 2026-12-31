@@ -1,2 +1,3 @@
 include examples/application.json
 include examples/lower_bound.py
+include examples/failed_condition.py

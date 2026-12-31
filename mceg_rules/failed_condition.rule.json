@@ -1,0 +1,13 @@
+{
+  "format": "mceg-rule-v1",
+  "id": "logic.ineligibility_from_failed_necessary_condition",
+  "revision": "1",
+  "vocabulary_sha256": "366f471c36d864f2824706602ff66487f5e73f6b349d237565a52f3db8c3dfe1",
+  "variables": {"x": "Candidate", "e": "Eligibility", "c": "Condition"},
+  "premises": {
+    "necessary": {"predicate": "Requires", "args": ["e", "c"]},
+    "failure": {"predicate": "Fails", "args": ["x", "c"]}
+  },
+  "conclusion": {"predicate": "Ineligible", "args": ["x", "e"]},
+  "proof_reference": "MCEGRules.ineligibleFromFailedCondition"
+}
