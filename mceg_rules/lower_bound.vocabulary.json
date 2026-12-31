@@ -1,0 +1,15 @@
+{
+  "format": "mceg-vocabulary-v1",
+  "id": "optimization.feasibility",
+  "revision": "1",
+  "sorts": {
+    "Domain": "The subset of candidates covered by the bound.",
+    "Score": "A function from candidates to values in a common preordered type.",
+    "Level": "A value in the score's preordered type, using the same units."
+  },
+  "predicates": {
+    "LowerBoundOn": {"sorts": ["Domain", "Score", "Level"], "meaning": "At every point of the domain the score is at least the specified level."},
+    "StrictlyAbove": {"sorts": ["Level", "Level"], "meaning": "The first level is strictly greater than the second."},
+    "NoFeasibleAtOrBelow": {"sorts": ["Domain", "Score", "Level"], "meaning": "No point in the domain has a score at or below the specified level."}
+  }
+}
