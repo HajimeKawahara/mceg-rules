@@ -1,0 +1,12 @@
+{
+  "status": "conditional",
+  "rule": {"sha256": "bb6da707099d395154db8d2ad80e77e7cc4a8cb4db894dc11e4e481fddc578bc"},
+  "vocabulary": {"sha256": "3ab4883c10f7ce0b78aec70b3c9813e6be3256b6918dc8c10909ca6fa80ffef9"},
+  "arguments": {"a": "quadratic", "b": "constant", "s": "allowed_profiles"},
+  "premises": {
+    "left": {"actual": {"predicate": "Member", "args": ["quadratic", "allowed_profiles"]}},
+    "right": {"actual": {"predicate": "Member", "args": ["constant", "allowed_profiles"]}},
+    "distinct": {"actual": {"predicate": "Distinct", "args": ["quadratic", "constant"]}}
+  },
+  "conclusion": {"predicate": "Nontrivial", "args": ["allowed_profiles"]}
+}

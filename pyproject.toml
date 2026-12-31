@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mceg-rules"
+version = "0.0.1"
+description = "Portable inference rules and optional Lean checks for MCEG studies"
+readme = "README.md"
+authors = [{name = "Hajime Kawahara"}]
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+
+[project.urls]
+Repository = "https://github.com/HajimeKawahara/mceg-rules"
+
+[tool.setuptools]
+packages = ["mceg_rules"]
+
+[tool.setuptools.package-data]
+mceg_rules = ["*.json", "*.lean", "lean-toolchain", "lakefile.toml"]
