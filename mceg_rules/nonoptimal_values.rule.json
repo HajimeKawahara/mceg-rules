@@ -1,0 +1,17 @@
+{
+  "format": "mceg-rule-v1",
+  "id": "optimization.nonoptimal_from_better_feasible",
+  "revision": "2",
+  "vocabulary_sha256": "211aa78fa8c9b83edc81a252aca125a9d3c2ca3da1404649ddac09eb58264dcd",
+  "variables": {"d": "Domain", "f": "Score", "x": "Candidate", "y": "Candidate", "a": "Level", "b": "Level"},
+  "guards": [{"different_refs": ["x", "y"]}, {"different_refs": ["a", "b"]}],
+  "premises": {
+    "candidate": {"predicate": "Feasible", "args": ["x", "d"]},
+    "witness": {"predicate": "Feasible", "args": ["y", "d"]},
+    "left": {"predicate": "HasScore", "args": ["f", "y", "a"]},
+    "right": {"predicate": "HasScore", "args": ["f", "x", "b"]},
+    "better": {"predicate": "StrictlyBelow", "args": ["a", "b"]}
+  },
+  "conclusion": {"predicate": "Nonoptimal", "args": ["x", "d", "f"]},
+  "proof_reference": "MCEGRules.nonoptimalFromScoreValues"
+}

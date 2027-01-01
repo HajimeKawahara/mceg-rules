@@ -23,4 +23,15 @@ theorem nonoptimalFromBetterFeasible {α β : Type} [Preorder β]
     x ∈ d ∧ ¬ ∀ z ∈ d, f x ≤ f z :=
   ⟨candidate, fun best => (not_le_of_gt better) (best y witness)⟩
 
+theorem strictOrderFromSeparatedBounds {β : Type} [Preorder β] (a u l b : β)
+    (upper : a ≤ u) (gap : u < l) (lower : l ≤ b) : a < b :=
+  lt_of_le_of_lt upper (lt_of_lt_of_le gap lower)
+
+theorem nonoptimalFromScoreValues {α β : Type} [Preorder β]
+    (d : Set α) (f : α → β) (x y : α) (a b : β)
+    (candidate : x ∈ d) (witness : y ∈ d)
+    (left : f y = a) (right : f x = b) (better : a < b) :
+    x ∈ d ∧ ¬ ∀ z ∈ d, f x ≤ f z :=
+  nonoptimalFromBetterFeasible d f x y candidate witness (by rw [left, right]; exact better)
+
 end MCEGRules

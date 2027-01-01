@@ -1,0 +1,18 @@
+{
+  "format": "mceg-vocabulary-v1",
+  "id": "order.bounded_scores",
+  "revision": "1",
+  "sorts": {
+    "Level": "A value or bound in one preordered type, with the same units and ordering throughout.",
+    "Candidate": "An element of the search space.",
+    "Domain": "The feasible subset of the search space.",
+    "Score": "One objective from candidates to levels, to be minimized."
+  },
+  "predicates": {
+    "AtMost": {"sorts": ["Level", "Level"], "meaning": "The first level is less than or equal to the second."},
+    "StrictlyBelow": {"sorts": ["Level", "Level"], "meaning": "The first level is strictly less than the second."},
+    "Feasible": {"sorts": ["Candidate", "Domain"], "meaning": "The candidate belongs to the specified domain."},
+    "HasScore": {"sorts": ["Score", "Candidate", "Level"], "meaning": "The objective evaluated at the candidate equals this level."},
+    "Nonoptimal": {"sorts": ["Candidate", "Domain", "Score"], "meaning": "The candidate is feasible and fails to minimize the objective globally on this domain."}
+  }
+}
