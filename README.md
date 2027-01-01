@@ -9,17 +9,19 @@ that the study supplies.
 | `two-witnesses` (default) | [`logic.nonuniqueness_from_two_witnesses`](mceg_rules/rule.json) | One admissible set contains two different elements. |
 | `lower-bound` | [`optimization.infeasible_from_lower_bound`](mceg_rules/lower_bound.rule.json) | No candidate in the specified domain meets the score cutoff. |
 | `failed-condition` | [`logic.ineligibility_from_failed_necessary_condition`](mceg_rules/failed_condition.rule.json) | One candidate fails a necessary condition for the specified purpose. |
+| `nonoptimal` | [`optimization.nonoptimal_from_better_feasible`](mceg_rules/nonoptimal.rule.json) | A feasible candidate fails to minimize the score globally. |
 
 ## Use the declarations offline
 
-The lower-bound and failed-condition rules are available in this checkout. The published 0.0.1
-package contains the two-witness rule. From the repository root, run
+The published 0.0.1 package contains the two-witness rule. To use all four
+rules, run these commands from the repository root.
 
 ```sh
 python -m pip install .
 python -m mceg_rules mceg/inference/two-witnesses
 python -m mceg_rules --rule lower-bound mceg/inference/lower-bound
 python -m mceg_rules --rule failed-condition mceg/inference/failed-condition
+python -m mceg_rules --rule nonoptimal mceg/inference/nonoptimal
 ```
 
 Each command creates a new directory containing `rule.json` and
@@ -32,6 +34,37 @@ Pin the rule ID, revision, both digests and the study's domain, data selection,
 score definition, units and tolerance. [MCEG](https://github.com/HajimeKawahara/mceg)
 0.6 or later reads applications. The packages install independently.
 Copying the files requires only the Python standard library.
+
+## Can a better feasible point rule out a global minimum?
+
+Minimize the square of an integer over {1, 2, 3}. At 3 the score is 9.
+The feasible point 2 scores 4, so 3 cannot be a global minimizer.
+The witness itself can be improved. Here 1 scores 1.
+
+| Structured statement | Meaning |
+| --- | --- |
+| `Feasible(x, d)`, `Feasible(y, d)` | Both candidates belong to the same domain. |
+| `ScoresLess(f, y, x)` | The same objective gives f(y) < f(x). |
+| `Nonoptimal(x, d, f)` | x belongs to d and fails to minimize f globally on d. |
+
+Pin the domain, objective, data selection, penalties and units. A point
+from a restricted search can serve as the witness after checking its
+feasibility and score in the target problem. Ties and unresolved numerical
+differences leave the strict premise open. The conclusion leaves local
+optimality and the location of a global minimum open.
+
+The [integer example](examples/nonoptimal.py) records three separate
+premise reviews and checks the result independently by enumeration. With
+MCEG 0.6 and the Lean project below, run
+
+```sh
+out=$(mktemp -d)
+python -m examples.nonoptimal "$out/search"
+mceg state "$out/search/study.json" --freeze "$out/record.json"
+mceg state "$out/search/study.json" --verify "$out/record.json" --export "$out/candidate"
+(cd "$out/candidate" && mceg state study.json --verify release.json --json) > "$out/state.json"
+python mceg_rules/check.py --state "$out/state.json" --id nonoptimal@1
+```
 
 ## Does this candidate qualify?
 
@@ -133,6 +166,7 @@ and dependencies once. Use only trusted sources for the project and evaluator.
 python mceg_rules/check.py
 python mceg_rules/check.py --rule lower-bound
 python mceg_rules/check.py --rule failed-condition
+python mceg_rules/check.py --rule nonoptimal
 CHECK_LEAN=1 python -m unittest discover -s tests
 ```
 
