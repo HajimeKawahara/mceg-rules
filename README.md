@@ -12,11 +12,15 @@ that the study supplies.
 | `nonoptimal` | [`optimization.nonoptimal_from_better_feasible`](mceg_rules/nonoptimal.rule.json) | A feasible candidate fails to minimize the score globally. |
 | `separated-bounds` | [`order.strict_order_from_separated_bounds`](mceg_rules/separated_bounds.rule.json) | Separated bounds establish a strict comparison. |
 | `nonoptimal-values` | [`optimization.nonoptimal_from_better_feasible` revision 2](mceg_rules/nonoptimal_values.rule.json) | The comparison of two score values rules out a global minimizer. |
+| `counterexample` | [`logic.nonimplication_from_counterexample`](mceg_rules/counterexample.rule.json) | A member satisfies one condition and fails another, refuting a universal implication. |
+| `unique-minimizer` | [`optimization.unique_minimizer_from_separated_bounds`](mceg_rules/unique_minimizer.rule.json) | One member strictly beats every other member on a single objective. |
+| `subset` | [`logic.infeasibility_on_subset`](mceg_rules/subset.rule.json) | An exclusion on a larger set holds on its subset under the same score and cutoff. |
 
 ## Use the declarations offline
 
 ```sh
-python -m pip install mceg-rules==0.0.2
+# From this checkout for the three new rules. The released 0.0.2 contains the first six entries.
+python -m pip install .
 python -m mceg_rules mceg/inference/two-witnesses
 python -m mceg_rules --rule lower-bound mceg/inference/lower-bound
 python -m mceg_rules --rule failed-condition mceg/inference/failed-condition
@@ -35,6 +39,40 @@ Pin the rule ID, revision, both digests and the study's domain, data selection,
 score definition, units and tolerance. [MCEG](https://github.com/HajimeKawahara/mceg)
 0.6 or later reads applications. The packages install independently.
 Copying the files requires only the Python standard library.
+
+## Can the best candidate still fail?
+
+[Two synthetic rows](examples/screens.py) separate three questions. Red
+scores 1 on a proxy and 3 on the direct test. Blue scores 4 and 6. Both
+tests require a score of at most 2.
+
+* **Counterexample.** Red passes the proxy and fails the direct test.
+  The proxy cannot guarantee success throughout this domain. An untested
+  red row would leave the implication open.
+* **Unique minimum.** Red scores at most 4. Every other direct score is
+  at least 5. The strict gap proves that red alone minimizes this score.
+  Account for every competitor in the declared set. Bounds for a sample
+  cannot establish a minimum on an unexplored continuum.
+* **Restriction.** Both direct scores exceed 2. Restricting the set to
+  red preserves this exclusion. The direction matters. Changing the
+  protocol, score or threshold requires a fresh argument.
+
+Run from the checkout with MCEG 0.6 installed. Each exercise has a separate
+scope and explicit assumptions. The script checks the integer table and
+records the direct enumeration separately. Lean checks the implications
+under the stated premises. The author is responsible for membership, the
+two tests, the bounds and the full extent of the domain.
+
+```sh
+out=$(mktemp -d)
+python -m examples.screens "$out/screens"
+mceg state "$out/screens/study.json" --freeze "$out/record.json"
+mceg state "$out/screens/study.json" --verify "$out/record.json" --json > "$out/screens.json"
+# After the optional Lean build below
+for id in counterexample unique_minimizer subset; do
+  python mceg_rules/check.py --state "$out/screens.json" --id "$id@1"
+done
+```
 
 ## When do bounds determine the order of two values?
 

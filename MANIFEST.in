@@ -2,3 +2,4 @@ include examples/application.json
 include examples/lower_bound.py
 include examples/failed_condition.py
 include examples/nonoptimal.py
+include examples/screens.py

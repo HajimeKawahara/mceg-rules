@@ -58,6 +58,24 @@ RULES = {
         "{α β : Type} [Preorder β]", "MCEGRules.nonoptimalFromScoreValues",
         vocabulary_prefix="separated_bounds.",
     ),
+    "counterexample": Translation(
+        "counterexample.",
+        "ba4dbb157fa3db9116858085075355a447b19c5bf808abc4ab684d372885b4f0",
+        "50e193d014cc458ac070ae2533e501091b0db2e8a140c787b0ee1e8e09c1bc7c",
+        "{α : Type}", "MCEGRules.nonimplicationFromCounterexample",
+    ),
+    "unique-minimizer": Translation(
+        "unique_minimizer.",
+        "9213c52e6379c3abad5a55d717b9fd8765e72bd8e9ea11ab4487b60296eb56f1",
+        "83e33e0daf81b736ed55693d06c147c572f91c805648df27a052f75b89c9b50e",
+        "{α β : Type} [Preorder β]", "MCEGRules.uniqueMinimizerFromSeparatedBounds",
+    ),
+    "subset": Translation(
+        "subset.",
+        "790c904c1ab203244ad6d4e44fc5312df1fea4c54b669e009163e2d7a1bc68e5",
+        "d226606ecc25e9779ccf91ca6a5e1ee847a340878f2134b93f31bb9a03ed5a7b",
+        "{α β : Type} [LE β]", "MCEGRules.infeasibilityOnSubset",
+    ),
 }
 SORTS = {
     "Element": "α", "AdmissibleSet": "Set α",
@@ -70,6 +88,12 @@ SYNTAX = {
     "StrictlyAbove": "{1} < {0}",
     "NoFeasibleAtOrBelow": "¬ ∃ x ∈ {0}, {1} x ≤ {2}",
     "Requires": "∀ y, {0} y → {1} y",
+    "Satisfies": "{1} {0}",
+    "Nonimplication": "¬ ∀ z ∈ {0}, {1} z → {2} z",
+    "Subset": "{} ⊆ {}",
+    "ScoreAtMost": "{1} {0} ≤ {2}",
+    "LowerBoundOnOthers": "∀ z ∈ {0}, z ≠ {1} → {3} ≤ {2} z",
+    "UniqueMinimizer": "{0} ∈ {1} ∧ ∀ z ∈ {1}, z ≠ {0} → {2} {0} < {2} z",
     "Fails": "¬ {1} {0}",
     "Ineligible": "¬ {1} {0}",
     "AtMost": "{} ≤ {}",

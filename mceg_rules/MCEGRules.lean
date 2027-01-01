@@ -34,4 +34,22 @@ theorem nonoptimalFromScoreValues {α β : Type} [Preorder β]
     x ∈ d ∧ ¬ ∀ z ∈ d, f x ≤ f z :=
   nonoptimalFromBetterFeasible d f x y candidate witness (by rw [left, right]; exact better)
 
+theorem nonimplicationFromCounterexample {α : Type} (d : Set α) (x : α) (p q : α → Prop)
+    (member : x ∈ d) (holds : p x) (failure : ¬ q x) :
+    ¬ ∀ z ∈ d, p z → q z :=
+  fun implies => failure (implies x member holds)
+
+theorem uniqueMinimizerFromSeparatedBounds {α β : Type} [Preorder β]
+    (d : Set α) (f : α → β) (x : α) (u l : β)
+    (member : x ∈ d) (upper : f x ≤ u) (gap : u < l)
+    (others : ∀ z ∈ d, z ≠ x → l ≤ f z) :
+    x ∈ d ∧ ∀ z ∈ d, z ≠ x → f x < f z :=
+  ⟨member, fun z hz ne => strictOrderFromSeparatedBounds (f x) u l (f z) upper gap (others z hz ne)⟩
+
+theorem infeasibilityOnSubset {α β : Type} [LE β] (a b : Set α) (f : α → β) (t : β)
+    (inclusion : a ⊆ b) (excluded : ¬ ∃ x ∈ b, f x ≤ t) :
+    ¬ ∃ x ∈ a, f x ≤ t := by
+  rintro ⟨x, hx, fits⟩
+  exact excluded ⟨x, inclusion hx, fits⟩
+
 end MCEGRules
