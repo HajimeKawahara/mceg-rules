@@ -10,7 +10,7 @@ PROTOCOL = "Minimize the square of the integer using exact arithmetic."
 ANSWER = "Three fails to minimize the score on this domain."
 
 
-def prepare(root):
+def prepare(root, *, bounds=False):
     from mceg.dependencies import review_digest
     from mceg.validator import load_contract
     from mceg_rules import copy_to
@@ -24,7 +24,11 @@ def prepare(root):
         raise ValueError("Check the independent enumeration")
 
     root = Path(root)
-    hashes = copy_to(root, rule="nonoptimal")
+    hashes = copy_to(root, rule="nonoptimal-values" if bounds else "nonoptimal")
+    if bounds:
+        order = copy_to(root / "order", rule="separated-bounds")
+        if order["vocabulary.json"] != hashes["vocabulary.json"]:
+            raise ValueError("Both applications must share a vocabulary")
     shutil.copyfile(__file__, root / "nonoptimal.py")
 
     def pin(name):
@@ -35,12 +39,18 @@ def prepare(root):
         return pin(name)
 
     script = pin("nonoptimal.py")
+    objects = dict(
+        points=dict(sort="Domain", definition=DOMAIN), square=dict(sort="Score", definition=PROTOCOL),
+        three=dict(sort="Candidate", definition="3"), two=dict(sort="Candidate", definition="2"))
+    if bounds:
+        if not y**2 == 4 <= 5 < 8 <= 9 == x**2:
+            raise ValueError("Check the score values and separated bounds")
+        for name, level in [("four", 4), ("five", 5), ("eight", 8), ("nine", 9)]:
+            objects[name] = dict(sort="Level", definition=str(level))
     scope = write("scope.json", dict(
         format="mceg-inference-scope-v1", id="integers", revision="1",
         vocabulary_sha256=hashes["vocabulary.json"], domain=DOMAIN, equality="Integer equality.",
-        protocol=PROTOCOL, inputs=[script], objects=dict(
-            points=dict(sort="Domain", definition=DOMAIN), square=dict(sort="Score", definition=PROTOCOL),
-            three=dict(sort="Candidate", definition="3"), two=dict(sort="Candidate", definition="2"))))
+        protocol=PROTOCOL, inputs=[script], objects=objects))
 
     impl = dict(repository="local:example", revision="1", entry_points=[script["source"]])
     record = dict(
@@ -54,12 +64,23 @@ def prepare(root):
         claims=[], evidence=[], assessments=[])
     method = dict(id="integers", revision="1")
     bindings, selections = {}, {}
-    for key, statement, atom in [
+    reviews = [
         ("candidate", "Three is feasible.", dict(predicate="Feasible", args=["three", "points"])),
         ("witness", "Two is feasible.", dict(predicate="Feasible", args=["two", "points"])),
-        ("better", "Four is less than nine.", dict(predicate="ScoresLess", args=["square", "two", "three"])),
         ("enumeration", "The minimum score is one. " + ANSWER, None),
-    ]:
+    ]
+    if bounds:
+        reviews.extend([
+            ("left", "Two squared is four.", dict(predicate="HasScore", args=["square", "two", "four"])),
+            ("right", "Three squared is nine.", dict(predicate="HasScore", args=["square", "three", "nine"])),
+            ("upper", "Four is at most five.", dict(predicate="AtMost", args=["four", "five"])),
+            ("gap", "Five is less than eight.", dict(predicate="StrictlyBelow", args=["five", "eight"])),
+            ("lower", "Eight is at most nine.", dict(predicate="AtMost", args=["eight", "nine"])),
+        ])
+    else:
+        reviews.append(("better", "Four is less than nine.",
+                        dict(predicate="ScoresLess", args=["square", "two", "three"])))
+    for key, statement, atom in reviews:
         claim, review = key + "_claim", key + "_review"
         artifacts = [script]
         if atom:
@@ -85,11 +106,23 @@ def prepare(root):
         kind="review", contract="search.json", contract_sha256=contract["sha256"], assessment=k + "_review",
         assessment_sha256=review_digest(model, "assessment", k + "_review"), digest_profile="mceg-json-v1",
         evidence=k, binding=binding) for k, binding in bindings.items()}
+    shared = dict(format="mceg-derivation-v1", vocabulary=pin("vocabulary.json"),
+                  scope=dict(id="integers", revision="1", **scope))
+    arguments = dict(d="points", f="square", x="three", y="two")
+    if bounds:
+        separated = write("order.json", dict(
+            **shared, id="order", revision="1",
+            rule=dict(id="order.strict_order_from_separated_bounds", revision="1", **pin("order/rule.json")),
+            arguments=dict(a="four", u="five", l="eight", b="nine"),
+            premises={k: premises.pop(k) for k in ("upper", "gap", "lower")},
+            conclusion=dict(predicate="StrictlyBelow", args=["four", "nine"])))
+        premises["better"] = dict(kind="prior", derivation=dict(id="order", revision="1", **separated))
+        arguments.update(a="four", b="nine")
     derivation = write("derivation.json", dict(
-        format="mceg-derivation-v1", id="nonoptimal", revision="1",
-        rule=dict(id="optimization.nonoptimal_from_better_feasible", revision="1", **pin("rule.json")),
-        vocabulary=pin("vocabulary.json"), scope=dict(id="integers", revision="1", **scope),
-        arguments=dict(d="points", f="square", x="three", y="two"), premises=premises,
+        **shared, id="nonoptimal", revision="1",
+        rule=dict(id="optimization.nonoptimal_from_better_feasible", revision="2" if bounds else "1",
+                  **pin("rule.json")),
+        arguments=arguments, premises=premises,
         conclusion=dict(predicate="Nonoptimal", args=["three", "points", "square"])))
     goal = dict(id="minimum", revision="1", scope=DOMAIN, completion=PROTOCOL,
                 disposition="answered", answer=ANSWER, selection=selections["enumeration"],
@@ -102,4 +135,6 @@ def prepare(root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path)
-    prepare(parser.parse_args().destination)
+    parser.add_argument("--bounds", action="store_true", help="Derive the score ordering from separated bounds")
+    args = parser.parse_args()
+    prepare(args.destination, bounds=args.bounds)

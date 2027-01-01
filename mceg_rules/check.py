@@ -17,6 +17,12 @@ class Translation(NamedTuple):
     vocabulary: str
     binders: str
     theorem: str
+    vocabulary_prefix: str | None = None
+
+    def filename(self, name):
+        if name == "vocabulary.json" and self.vocabulary_prefix is not None:
+            return self.vocabulary_prefix + name
+        return self.prefix + name
 
 
 RULES = {
@@ -39,6 +45,19 @@ RULES = {
         "7b6b4ccdebeaf7782c19b4c98a7d00c0a9fc9b8f4df318635a7adc255fa4e9ed",
         "{α β : Type} [Preorder β]", "MCEGRules.nonoptimalFromBetterFeasible",
     ),
+    "separated-bounds": Translation(
+        "separated_bounds.",
+        "c2d71c1e97097ce58aecc769b2628f61091af73c5e42f2501a1c25c2f4ad0068",
+        "211aa78fa8c9b83edc81a252aca125a9d3c2ca3da1404649ddac09eb58264dcd",
+        "{β : Type} [Preorder β]", "MCEGRules.strictOrderFromSeparatedBounds",
+    ),
+    "nonoptimal-values": Translation(
+        "nonoptimal_values.",
+        "4bbd7fa1677db7595526a6fc40288a0ee023d935fb3876a530a9f09ccf8fba4c",
+        "211aa78fa8c9b83edc81a252aca125a9d3c2ca3da1404649ddac09eb58264dcd",
+        "{α β : Type} [Preorder β]", "MCEGRules.nonoptimalFromScoreValues",
+        vocabulary_prefix="separated_bounds.",
+    ),
 }
 SORTS = {
     "Element": "α", "AdmissibleSet": "Set α",
@@ -53,6 +72,9 @@ SYNTAX = {
     "Requires": "∀ y, {0} y → {1} y",
     "Fails": "¬ {1} {0}",
     "Ineligible": "¬ {1} {0}",
+    "AtMost": "{} ≤ {}",
+    "StrictlyBelow": "{} < {}",
+    "HasScore": "{0} {1} = {2}",
     "Feasible": "{} ∈ {}",
     "ScoresLess": "{0} {1} < {0} {2}",
     "Nonoptimal": "{0} ∈ {1} ∧ ¬ ∀ z ∈ {1}, {2} {0} ≤ {2} z",
@@ -81,9 +103,9 @@ def read(name, digest):
 
 def _translate(spec, application):
     # A standalone copy contains one pair under the original, unprefixed names.
-    prefix = spec.prefix if (ROOT / (spec.prefix + "rule.json")).is_file() else ""
-    rule = read(prefix + "rule.json", spec.rule)
-    vocabulary = read(prefix + "vocabulary.json", spec.vocabulary)
+    local = (ROOT / spec.filename("rule.json")).is_file()
+    rule = read(spec.filename("rule.json") if local else "rule.json", spec.rule)
+    vocabulary = read(spec.filename("vocabulary.json") if local else "vocabulary.json", spec.vocabulary)
     if rule["vocabulary_sha256"] != spec.vocabulary or rule["proof_reference"] != spec.theorem:
         raise ValueError("Vocabulary or theorem mismatch")
     # Parameter and hypothesis order come from the byte-pinned declaration.
@@ -91,11 +113,18 @@ def _translate(spec, application):
     names = rule["premises"]
 
     def statement(name, premises, conclusion, args):
-        if (premises.keys() != names.keys() or args.keys() != types.keys()
-                or len(set(args.values())) != len(types)):
-            raise ValueError("Expected the declared premises and distinct argument references")
-        # User strings only index the map. Generated code uses a closed alphabet.
-        variables = {args[k]: k for k in types}
+        if premises.keys() != names.keys() or args.keys() != types.keys():
+            raise ValueError("Expected the declared premises and arguments")
+        # A non-strict bound may use the value itself. Only pinned names reach Lean.
+        variables = {}
+        for k in types:
+            first = variables.setdefault(args[k], k)
+            if types[first] != types[k]:
+                raise ValueError("A reference cannot have different sorts")
+        for guard in rule.get("guards", []):
+            x, y = guard["different_refs"]
+            if args[x] == args[y]:
+                raise ValueError("Expected distinct argument references")
 
         def atom(row):
             predicate = row["predicate"]
@@ -106,10 +135,11 @@ def _translate(spec, application):
                 raise ValueError("Ill-typed predicate")
             return SYNTAX[predicate].format(*terms)
 
-        params = " ".join(f"({k} : {SORTS[types[k]]})" for k in types)
+        params = " ".join(f"({k} : {SORTS[types[k]]})" for k in variables.values())
+        terms = [variables[args[k]] for k in types]
         hyps = " ".join(f"({k} : {atom(premises[k])})" for k in names)
         return (f"theorem {name} {spec.binders} {params} {hyps} : {atom(conclusion)} :=\n"
-                f"  {spec.theorem} {' '.join(types)} {' '.join(names)}\n")
+                f"  {spec.theorem} {' '.join(terms)} {' '.join(names)}\n")
 
     result = "import MCEGRules\n"
     result += statement("ruleCheck", names, rule["conclusion"], {k: k for k in types})

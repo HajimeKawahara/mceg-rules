@@ -34,6 +34,8 @@ jobs:
           python check.py --rule lower-bound
           python check.py --rule failed-condition
           python check.py --rule nonoptimal
+          python check.py --rule separated-bounds
+          python check.py --rule nonoptimal-values
           git diff --exit-code -- lake-manifest.json
       - run: CHECK_LEAN=1 python -m unittest discover -s tests
       - name: Check distributions outside the source tree
@@ -55,6 +57,7 @@ jobs:
           python -m pip install mceg==0.6.0
           python -m unittest discover -s tests -p test_failed_condition.py
           python -m unittest discover -s tests -p test_nonoptimal.py
+          python -m unittest discover -s tests -p test_separated_bounds.py
           cd "$RUNNER_TEMP"
           python "$GITHUB_WORKSPACE/examples/lower_bound.py" pair
           mceg state pair/study.json --freeze record.json
@@ -71,6 +74,12 @@ jobs:
           mceg state search/study.json --verify search.json --export minimum
           (cd minimum && mceg state study.json --verify release.json --json) > minimum.json
           python "$GITHUB_WORKSPACE/mceg_rules/check.py" --state minimum.json --id nonoptimal@1
+          python "$GITHUB_WORKSPACE/examples/nonoptimal.py" --bounds bounded
+          mceg state bounded/study.json --freeze bounded.json
+          mceg state bounded/study.json --verify bounded.json --export ordered
+          (cd ordered && mceg state study.json --verify release.json --json) > ordered.json
+          python "$GITHUB_WORKSPACE/mceg_rules/check.py" --state ordered.json --id order@1
+          python "$GITHUB_WORKSPACE/mceg_rules/check.py" --state ordered.json --id nonoptimal@1
       - uses: actions/upload-artifact@v4
         with:
           name: dist
@@ -92,7 +101,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           (cd dist && sha256sum *.whl *.tar.gz > SHA256SUMS)
-          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "MCEG Rules ${GITHUB_REF_NAME#v}" --notes "Two distinct witnesses in one set establish non-uniqueness. Includes a portable rule, a synthetic example in the repository and optional Lean checks for the rule and its application. Empirical premises remain explicit assumptions."
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "MCEG Rules ${GITHUB_REF_NAME#v}" --generate-notes
   publish:
     needs: release
     runs-on: ubuntu-latest

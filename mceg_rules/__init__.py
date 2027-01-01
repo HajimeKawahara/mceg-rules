@@ -15,7 +15,7 @@ def copy_to(directory, *, rule="two-witnesses", proof=False):
     path.mkdir(parents=True, exist_ok=False)
     hashes = {}
     for name in DECLARATIONS + (PROOF if proof else ()):
-        source = spec.prefix + name if name in DECLARATIONS else name
+        source = spec.filename(name) if name in DECLARATIONS else name
         data = Path(__file__).with_name(source).read_bytes()
         (path / name).write_bytes(data)
         hashes[name] = sha256(data).hexdigest()

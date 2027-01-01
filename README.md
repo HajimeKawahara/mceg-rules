@@ -10,18 +10,19 @@ that the study supplies.
 | `lower-bound` | [`optimization.infeasible_from_lower_bound`](mceg_rules/lower_bound.rule.json) | No candidate in the specified domain meets the score cutoff. |
 | `failed-condition` | [`logic.ineligibility_from_failed_necessary_condition`](mceg_rules/failed_condition.rule.json) | One candidate fails a necessary condition for the specified purpose. |
 | `nonoptimal` | [`optimization.nonoptimal_from_better_feasible`](mceg_rules/nonoptimal.rule.json) | A feasible candidate fails to minimize the score globally. |
+| `separated-bounds` | [`order.strict_order_from_separated_bounds`](mceg_rules/separated_bounds.rule.json) | Separated bounds establish a strict comparison. |
+| `nonoptimal-values` | [`optimization.nonoptimal_from_better_feasible` revision 2](mceg_rules/nonoptimal_values.rule.json) | The comparison of two score values rules out a global minimizer. |
 
 ## Use the declarations offline
 
-The published 0.0.1 package contains the two-witness rule. To use all four
-rules, run these commands from the repository root.
-
 ```sh
-python -m pip install .
+python -m pip install mceg-rules==0.0.2
 python -m mceg_rules mceg/inference/two-witnesses
 python -m mceg_rules --rule lower-bound mceg/inference/lower-bound
 python -m mceg_rules --rule failed-condition mceg/inference/failed-condition
 python -m mceg_rules --rule nonoptimal mceg/inference/nonoptimal
+python -m mceg_rules --rule separated-bounds mceg/inference/separated-bounds
+python -m mceg_rules --rule nonoptimal-values mceg/inference/nonoptimal-values
 ```
 
 Each command creates a new directory containing `rule.json` and
@@ -34,6 +35,42 @@ Pin the rule ID, revision, both digests and the study's domain, data selection,
 score definition, units and tolerance. [MCEG](https://github.com/HajimeKawahara/mceg)
 0.6 or later reads applications. The packages install independently.
 Copying the files requires only the Python standard library.
+
+## When do bounds determine the order of two values?
+
+For values in one preorder, an upper bound on a and a lower bound on b
+suffice when the bounds are strictly separated.
+
+$$
+a \le U < L \le b \implies a < b.
+$$
+
+The premises are `AtMost(a, U)`, `StrictlyBelow(U, L)` and `AtMost(L, b)`.
+Either outer bound can be exact. Touching or overlapping bounds leave the
+comparison open. The conclusion `StrictlyBelow(a, b)` concerns this pair.
+
+For emulator scores, use an upper bound on the first reference score
+and a lower bound on the second, in the same units. Justify each error
+bound at the point where it is used. A maximum error on a validation
+sample alone gives no guarantee at a new point.
+
+The [integer example](examples/nonoptimal.py) derives 4 < 9 from
+4 ≤ 5 < 8 ≤ 9. The `nonoptimal-values` rule consumes that conclusion as
+a prior derivation in the same scope and vocabulary. `HasScore(f, y, a)`
+and `HasScore(f, x, b)` identify the values with f(y) and f(x).
+The original `nonoptimal` rule remains available for a direct comparison.
+
+From the repository root with MCEG 0.6 and the Lean project below, run
+
+```sh
+out=$(mktemp -d)
+python -m examples.nonoptimal --bounds "$out/search"
+mceg state "$out/search/study.json" --freeze "$out/record.json"
+mceg state "$out/search/study.json" --verify "$out/record.json" --export "$out/candidate"
+(cd "$out/candidate" && mceg state study.json --verify release.json --json) > "$out/state.json"
+python mceg_rules/check.py --state "$out/state.json" --id order@1
+python mceg_rules/check.py --state "$out/state.json" --id nonoptimal@1
+```
 
 ## Can a better feasible point rule out a global minimum?
 
@@ -167,6 +204,8 @@ python mceg_rules/check.py
 python mceg_rules/check.py --rule lower-bound
 python mceg_rules/check.py --rule failed-condition
 python mceg_rules/check.py --rule nonoptimal
+python mceg_rules/check.py --rule separated-bounds
+python mceg_rules/check.py --rule nonoptimal-values
 CHECK_LEAN=1 python -m unittest discover -s tests
 ```
 
