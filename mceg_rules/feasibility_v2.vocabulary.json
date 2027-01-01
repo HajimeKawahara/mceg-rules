@@ -1,0 +1,16 @@
+{
+  "format": "mceg-vocabulary-v1",
+  "id": "optimization.feasibility",
+  "revision": "2",
+  "sorts": {
+    "Domain": "A set of candidates in the shared ambient space.",
+    "Score": "One fixed function from candidates to a preordered type.",
+    "Level": "A bound or cutoff with the same units and ordering as the score."
+  },
+  "predicates": {
+    "LowerBoundOn": {"sorts": ["Domain", "Score", "Level"], "meaning": "Every member scores at least the given level."},
+    "StrictlyAbove": {"sorts": ["Level", "Level"], "meaning": "The first level is strictly greater than the second."},
+    "NoFeasibleAtOrBelow": {"sorts": ["Domain", "Score", "Level"], "meaning": "No member scores at or below the cutoff."},
+    "Subset": {"sorts": ["Domain", "Domain"], "meaning": "Every member of the first set belongs to the second."}
+  }
+}

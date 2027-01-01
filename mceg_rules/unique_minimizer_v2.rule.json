@@ -1,0 +1,16 @@
+{
+  "format": "mceg-rule-v1",
+  "id": "optimization.unique_minimizer_from_separated_bounds",
+  "revision": "2",
+  "vocabulary_sha256": "38ca4e391cfd507daae8960f277a1b1ed97e5beb6e076a52d042c939ba6ebd62",
+  "variables": {"d": "Domain", "f": "Score", "x": "Candidate", "u": "Level", "l": "Level"},
+  "guards": [{"different_refs": ["u", "l"]}],
+  "premises": {
+    "member": {"predicate": "Feasible", "args": ["x", "d"]},
+    "upper": {"predicate": "ScoreAtMost", "args": ["x", "f", "u"]},
+    "gap": {"predicate": "StrictlyBelow", "args": ["u", "l"]},
+    "others": {"predicate": "LowerBoundOnOthers", "args": ["d", "x", "f", "l"]}
+  },
+  "conclusion": {"predicate": "UniqueMinimizer", "args": ["x", "d", "f"]},
+  "proof_reference": "MCEGRules.uniqueMinimizerFromSeparatedBounds"
+}

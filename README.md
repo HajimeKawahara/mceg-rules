@@ -15,12 +15,12 @@ that the study supplies.
 | `counterexample` | [`logic.nonimplication_from_counterexample`](mceg_rules/counterexample.rule.json) | A member satisfies one condition and fails another, refuting a universal implication. |
 | `unique-minimizer` | [`optimization.unique_minimizer_from_separated_bounds`](mceg_rules/unique_minimizer.rule.json) | One member strictly beats every other member on a single objective. |
 | `subset` | [`logic.infeasibility_on_subset`](mceg_rules/subset.rule.json) | An exclusion on a larger set holds on its subset under the same score and cutoff. |
+| `exceeded-limit` | [`logic.failure_from_exceeded_upper_limit`](mceg_rules/exceeded_limit.rule.json) | A score strictly above a necessary upper limit rules out the condition. |
 
 ## Use the declarations offline
 
 ```sh
-# From this checkout for the three new rules. The released 0.0.2 contains the first six entries.
-python -m pip install .
+python -m pip install mceg-rules==0.0.3
 python -m mceg_rules mceg/inference/two-witnesses
 python -m mceg_rules --rule lower-bound mceg/inference/lower-bound
 python -m mceg_rules --rule failed-condition mceg/inference/failed-condition
@@ -33,12 +33,80 @@ Each command creates a new directory containing `rule.json` and
 `vocabulary.json` and prints their SHA-256 digests. The equivalent Python
 call is `copy_to(directory, rule="lower-bound")` from `mceg_rules`. Use
 `--proof` or `proof=True` to include the locked Lean project and evaluator.
-The existing two-witness declaration and vocabulary retain their original bytes.
+All earlier selectors retain their original declaration and vocabulary bytes.
 
 Pin the rule ID, revision, both digests and the study's domain, data selection,
 score definition, units and tolerance. [MCEG](https://github.com/HajimeKawahara/mceg)
 0.6 or later reads applications. The packages install independently.
 Copying the files requires only the Python standard library.
+
+## How can one inference supply the next?
+
+Version 0.0.3 adds explicit selectors for rules that work together. Use
+the selector exactly as shown, for example
+`python -m mceg_rules --rule lower-bound@2 work/bound`. The number selects
+the rule revision. Each row below uses one shared vocabulary.
+
+| Vocabulary | Producer | Conclusion used as a premise | Consumer |
+| --- | --- | --- | --- |
+| [Feasibility](mceg_rules/feasibility_v2.vocabulary.json) | `lower-bound@2` | `NoFeasibleAtOrBelow(d, f, t)` | `subset@2` |
+| [Bounded scores](mceg_rules/bounded_scores_v2.vocabulary.json) | `separated-bounds@2` | `StrictlyBelow(a, b)` | `unique-minimizer@2` or `nonoptimal-values@3` |
+| Bounded scores | `separated-bounds@2` | `StrictlyBelow(t, a)` | `exceeded-limit` |
+| Bounded scores | `exceeded-limit` | `Fails(x, c)` | `failed-condition@2` |
+
+In a chain, pin **one scope** covering all objects, data, units and the
+protocol. Pass the earlier application as a `prior`. MCEG rechecks its
+dependencies and requires the same scope digest and the exact instantiated
+atom. Describe a subset and its parent as two objects in that scope.
+For example, restrict a vector of weights by fixing some entries to zero
+while keeping the same score and cutoff. A different score needs a new
+argument for the exclusion.
+
+Keep frozen work on its pinned revisions. To use a new vocabulary, create
+a fresh scope and reassess the premise bindings under it. An identical
+predicate name alone cannot establish compatibility.
+
+### A strict comparison needs an interpretation
+
+Suppose the measured score of x equals a. The rule `exceeded-limit` needs
+a strict comparison and a project-supplied requirement.
+
+$$
+f(x)=a,\quad t<a,\quad \forall y,\ C(y)\Rightarrow f(y)\le t
+\quad\Longrightarrow\quad \neg C(x).
+$$
+
+Supply the last premise as `RequiresScoreAtMost(c, f, t)`. A tie leaves
+failure unproved. With interval data, use a symbolic name for the actual
+score and prove it exceeds the cutoff using its lower bound. An upper
+bound alone cannot establish failure. The subsequent rule also needs
+`Requires(e, c)` to conclude ineligibility for purpose e.
+
+### Run the linked example
+
+From this checkout with MCEG 0.6 installed, run the following. The
+example keeps the direct enumeration separate from the explicit leaf
+assumptions. Four selected conclusions depend on eight applications.
+
+```sh
+out=$(mktemp -d)
+python -m examples.screens --chains "$out/linked"
+mceg state "$out/linked/study.json" --freeze "$out/record.json"
+mceg state "$out/linked/study.json" --verify "$out/record.json" --export "$out/candidate"
+(cd "$out/candidate" && mceg state study.json --verify release.json --json) > "$out/verified.json"
+# After the optional Lean build below
+for id in whole restriction order minimum nonoptimal threshold failure ineligible; do
+  python mceg_rules/check.py --state "$out/verified.json" --id "$id@1"
+done
+```
+
+The order 3 < 6 supports two results. Red is the unique minimum and
+blue is nonoptimal. Red still fails the direct cutoff of 2. Membership
+in the comparison set and eligibility for use are separate predicates.
+The [Lean composition tests](tests/Chains.lean) check three fixed proofs
+from their leaf hypotheses. Replay checks the individual applications.
+The project remains responsible for the measurements, the set inclusion,
+coverage of competitors and the choice of necessary conditions.
 
 ## Can the best candidate still fail?
 

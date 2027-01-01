@@ -1,0 +1,14 @@
+{
+  "format": "mceg-rule-v1",
+  "id": "optimization.infeasible_from_lower_bound",
+  "revision": "2",
+  "vocabulary_sha256": "77d3f88b8410a0f2fa6c73a57f5558cb37235f82232c926bfcf30da4d33981d6",
+  "variables": {"d": "Domain", "f": "Score", "l": "Level", "t": "Level"},
+  "guards": [{"different_refs": ["l", "t"]}],
+  "premises": {
+    "bound": {"predicate": "LowerBoundOn", "args": ["d", "f", "l"]},
+    "gap": {"predicate": "StrictlyAbove", "args": ["l", "t"]}
+  },
+  "conclusion": {"predicate": "NoFeasibleAtOrBelow", "args": ["d", "f", "t"]},
+  "proof_reference": "MCEGRules.infeasibleFromLowerBound"
+}

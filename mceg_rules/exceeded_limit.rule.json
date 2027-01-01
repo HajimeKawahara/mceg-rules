@@ -1,0 +1,15 @@
+{
+  "format": "mceg-rule-v1",
+  "id": "logic.failure_from_exceeded_upper_limit",
+  "revision": "1",
+  "vocabulary_sha256": "38ca4e391cfd507daae8960f277a1b1ed97e5beb6e076a52d042c939ba6ebd62",
+  "variables": {"x": "Candidate", "f": "Score", "a": "Level", "t": "Level", "c": "Condition"},
+  "guards": [{"different_refs": ["t", "a"]}],
+  "premises": {
+    "value": {"predicate": "HasScore", "args": ["f", "x", "a"]},
+    "above": {"predicate": "StrictlyBelow", "args": ["t", "a"]},
+    "limit": {"predicate": "RequiresScoreAtMost", "args": ["c", "f", "t"]}
+  },
+  "conclusion": {"predicate": "Fails", "args": ["x", "c"]},
+  "proof_reference": "MCEGRules.failureFromExceededUpperLimit"
+}

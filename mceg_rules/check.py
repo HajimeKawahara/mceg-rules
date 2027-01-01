@@ -77,6 +77,42 @@ RULES = {
         "{α β : Type} [LE β]", "MCEGRules.infeasibilityOnSubset",
     ),
 }
+# Existing selectors keep their original declaration bytes. New revisions
+# share a vocabulary and reuse the same theorem and parameter order.
+FEASIBILITY = "77d3f88b8410a0f2fa6c73a57f5558cb37235f82232c926bfcf30da4d33981d6"
+BOUNDED_SCORES = "38ca4e391cfd507daae8960f277a1b1ed97e5beb6e076a52d042c939ba6ebd62"
+RULES.update({
+    "lower-bound@2": RULES["lower-bound"]._replace(
+        prefix="lower_bound_v2.", rule="70cf03f3d596c3518e8d686ea01520c501f4d9360a4fea390aabe18cf559f91d",
+        vocabulary=FEASIBILITY, vocabulary_prefix="feasibility_v2.",
+    ),
+    "subset@2": RULES["subset"]._replace(
+        prefix="subset_v2.", rule="f91313c83df29087f09a322f7f0a3218df17cf101673345916b447e6f07c15e1",
+        vocabulary=FEASIBILITY, vocabulary_prefix="feasibility_v2.",
+    ),
+    "separated-bounds@2": RULES["separated-bounds"]._replace(
+        prefix="separated_bounds_v2.", rule="3a9393968eed0cbfca0fffbc00781e209941a6c74be132dce5fffee5587660e7",
+        vocabulary=BOUNDED_SCORES, vocabulary_prefix="bounded_scores_v2.",
+    ),
+    "nonoptimal-values@3": RULES["nonoptimal-values"]._replace(
+        prefix="nonoptimal_values_v3.", rule="1c36fbce3d5cd80d24e6519bb6d926f5036b361ddbaba257bcc2db96bb8150e2",
+        vocabulary=BOUNDED_SCORES, vocabulary_prefix="bounded_scores_v2.",
+    ),
+    "unique-minimizer@2": RULES["unique-minimizer"]._replace(
+        prefix="unique_minimizer_v2.", rule="75eeb2d2d8f3cce7713adc1e71cb6404521c98fc0a24cff474d29a2655078571",
+        vocabulary=BOUNDED_SCORES, vocabulary_prefix="bounded_scores_v2.",
+    ),
+    "failed-condition@2": RULES["failed-condition"]._replace(
+        prefix="failed_condition_v2.", rule="e83f3760bec2344a18543a7545a3b7231f371940674edbd36fa230164f999249",
+        vocabulary=BOUNDED_SCORES, vocabulary_prefix="bounded_scores_v2.",
+    ),
+    "exceeded-limit": Translation(
+        "exceeded_limit.", "d40c1e6f88546398d26d8c4c8f885b326558b8441a341e8ea7dec9e205eb1f12",
+        BOUNDED_SCORES, "{α β : Type} [Preorder β]", "MCEGRules.failureFromExceededUpperLimit",
+        vocabulary_prefix="bounded_scores_v2.",
+    ),
+})
+
 SORTS = {
     "Element": "α", "AdmissibleSet": "Set α",
     "Domain": "Set α", "Score": "α → β", "Level": "β",
@@ -87,6 +123,7 @@ SYNTAX = {
     "LowerBoundOn": "∀ x ∈ {0}, {2} ≤ {1} x",
     "StrictlyAbove": "{1} < {0}",
     "NoFeasibleAtOrBelow": "¬ ∃ x ∈ {0}, {1} x ≤ {2}",
+    "RequiresScoreAtMost": "∀ y, {0} y → {1} y ≤ {2}",
     "Requires": "∀ y, {0} y → {1} y",
     "Satisfies": "{1} {0}",
     "Nonimplication": "¬ ∀ z ∈ {0}, {1} z → {2} z",

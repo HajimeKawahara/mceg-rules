@@ -1,0 +1,18 @@
+{
+  "format": "mceg-rule-v1",
+  "id": "order.strict_order_from_separated_bounds",
+  "revision": "2",
+  "vocabulary_sha256": "38ca4e391cfd507daae8960f277a1b1ed97e5beb6e076a52d042c939ba6ebd62",
+  "variables": {"a": "Level", "u": "Level", "l": "Level", "b": "Level"},
+  "guards": [
+    {"different_refs": ["u", "l"]}, {"different_refs": ["a", "b"]},
+    {"different_refs": ["a", "l"]}, {"different_refs": ["u", "b"]}
+  ],
+  "premises": {
+    "upper": {"predicate": "AtMost", "args": ["a", "u"]},
+    "gap": {"predicate": "StrictlyBelow", "args": ["u", "l"]},
+    "lower": {"predicate": "AtMost", "args": ["l", "b"]}
+  },
+  "conclusion": {"predicate": "StrictlyBelow", "args": ["a", "b"]},
+  "proof_reference": "MCEGRules.strictOrderFromSeparatedBounds"
+}
