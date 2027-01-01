@@ -1,0 +1,15 @@
+{
+  "format": "mceg-vocabulary-v1",
+  "id": "optimization.minimization",
+  "revision": "1",
+  "sorts": {
+    "Candidate": "An element of the search space.",
+    "Domain": "The feasible subset of the search space.",
+    "Score": "One objective from candidates to a preordered type, to be minimized."
+  },
+  "predicates": {
+    "Feasible": {"sorts": ["Candidate", "Domain"], "meaning": "The candidate belongs to the specified domain."},
+    "ScoresLess": {"sorts": ["Score", "Candidate", "Candidate"], "meaning": "The objective at the first candidate is strictly less than at the second."},
+    "Nonoptimal": {"sorts": ["Candidate", "Domain", "Score"], "meaning": "The candidate is feasible and fails to minimize the objective globally on this domain."}
+  }
+}

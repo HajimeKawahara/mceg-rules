@@ -33,6 +33,7 @@ jobs:
           python check.py
           python check.py --rule lower-bound
           python check.py --rule failed-condition
+          python check.py --rule nonoptimal
           git diff --exit-code -- lake-manifest.json
       - run: CHECK_LEAN=1 python -m unittest discover -s tests
       - name: Check distributions outside the source tree
@@ -53,6 +54,7 @@ jobs:
         run: |
           python -m pip install mceg==0.6.0
           python -m unittest discover -s tests -p test_failed_condition.py
+          python -m unittest discover -s tests -p test_nonoptimal.py
           cd "$RUNNER_TEMP"
           python "$GITHUB_WORKSPACE/examples/lower_bound.py" pair
           mceg state pair/study.json --freeze record.json
@@ -64,6 +66,11 @@ jobs:
           mceg state screen/study.json --verify count.json --export screening
           (cd screening && mceg state study.json --verify release.json --json) > screening.json
           python "$GITHUB_WORKSPACE/mceg_rules/check.py" --state screening.json --id ineligible@1
+          python "$GITHUB_WORKSPACE/examples/nonoptimal.py" search
+          mceg state search/study.json --freeze search.json
+          mceg state search/study.json --verify search.json --export minimum
+          (cd minimum && mceg state study.json --verify release.json --json) > minimum.json
+          python "$GITHUB_WORKSPACE/mceg_rules/check.py" --state minimum.json --id nonoptimal@1
       - uses: actions/upload-artifact@v4
         with:
           name: dist

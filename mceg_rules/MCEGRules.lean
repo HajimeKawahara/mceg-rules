@@ -17,4 +17,10 @@ theorem ineligibleFromFailedCondition {α : Type} (x : α) (e c : α → Prop)
     (necessary : ∀ y, e y → c y) (failure : ¬ c x) : ¬ e x :=
   fun eligible => failure (necessary x eligible)
 
+theorem nonoptimalFromBetterFeasible {α β : Type} [Preorder β]
+    (d : Set α) (f : α → β) (x y : α)
+    (candidate : x ∈ d) (witness : y ∈ d) (better : f y < f x) :
+    x ∈ d ∧ ¬ ∀ z ∈ d, f x ≤ f z :=
+  ⟨candidate, fun best => (not_le_of_gt better) (best y witness)⟩
+
 end MCEGRules

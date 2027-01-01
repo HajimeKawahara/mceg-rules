@@ -33,6 +33,12 @@ RULES = {
         "366f471c36d864f2824706602ff66487f5e73f6b349d237565a52f3db8c3dfe1",
         "{α : Type}", "MCEGRules.ineligibleFromFailedCondition",
     ),
+    "nonoptimal": Translation(
+        "nonoptimal.",
+        "619515d79e9fe8afe687ade03a799951649e5a229acb809adb8db0bd32779660",
+        "7b6b4ccdebeaf7782c19b4c98a7d00c0a9fc9b8f4df318635a7adc255fa4e9ed",
+        "{α β : Type} [Preorder β]", "MCEGRules.nonoptimalFromBetterFeasible",
+    ),
 }
 SORTS = {
     "Element": "α", "AdmissibleSet": "Set α",
@@ -47,6 +53,9 @@ SYNTAX = {
     "Requires": "∀ y, {0} y → {1} y",
     "Fails": "¬ {1} {0}",
     "Ineligible": "¬ {1} {0}",
+    "Feasible": "{} ∈ {}",
+    "ScoresLess": "{0} {1} < {0} {2}",
+    "Nonoptimal": "{0} ∈ {1} ∧ ¬ ∀ z ∈ {1}, {2} {0} ≤ {2} z",
 }
 
 
