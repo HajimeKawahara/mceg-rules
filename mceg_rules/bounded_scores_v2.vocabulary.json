@@ -1,0 +1,27 @@
+{
+  "format": "mceg-vocabulary-v1",
+  "id": "order.bounded_scores",
+  "revision": "2",
+  "sorts": {
+    "Level": "A score, bound or cutoff in one preordered type with shared units.",
+    "Candidate": "An element of the search space.",
+    "Domain": "A set of candidates being compared.",
+    "Score": "One fixed objective from candidates to levels, to be minimized.",
+    "Condition": "A predicate on candidates under this protocol.",
+    "Eligibility": "A predicate for the declared purpose, separate from membership in the comparison set."
+  },
+  "predicates": {
+    "AtMost": {"sorts": ["Level", "Level"], "meaning": "The first level is less than or equal to the second."},
+    "StrictlyBelow": {"sorts": ["Level", "Level"], "meaning": "The first level is strictly less than the second."},
+    "Feasible": {"sorts": ["Candidate", "Domain"], "meaning": "The candidate belongs to the specified comparison set."},
+    "HasScore": {"sorts": ["Score", "Candidate", "Level"], "meaning": "The score at the candidate equals this level."},
+    "Nonoptimal": {"sorts": ["Candidate", "Domain", "Score"], "meaning": "The candidate belongs to the domain and fails to minimize this score on it."},
+    "ScoreAtMost": {"sorts": ["Candidate", "Score", "Level"], "meaning": "The candidate scores at most the upper bound."},
+    "LowerBoundOnOthers": {"sorts": ["Domain", "Candidate", "Score", "Level"], "meaning": "Every other member scores at least this level."},
+    "UniqueMinimizer": {"sorts": ["Candidate", "Domain", "Score"], "meaning": "The candidate belongs to the domain and strictly beats every other member."},
+    "RequiresScoreAtMost": {"sorts": ["Condition", "Score", "Level"], "meaning": "Every candidate satisfying the condition scores at most this level."},
+    "Fails": {"sorts": ["Candidate", "Condition"], "meaning": "The condition is false for the candidate."},
+    "Requires": {"sorts": ["Eligibility", "Condition"], "meaning": "Every eligible candidate satisfies this condition."},
+    "Ineligible": {"sorts": ["Candidate", "Eligibility"], "meaning": "The candidate is ineligible for the stated purpose."}
+  }
+}

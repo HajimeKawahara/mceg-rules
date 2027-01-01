@@ -17,6 +17,13 @@ theorem ineligibleFromFailedCondition {α : Type} (x : α) (e c : α → Prop)
     (necessary : ∀ y, e y → c y) (failure : ¬ c x) : ¬ e x :=
   fun eligible => failure (necessary x eligible)
 
+theorem failureFromExceededUpperLimit {α β : Type} [Preorder β]
+    (x : α) (f : α → β) (a t : β) (c : α → Prop)
+    (value : f x = a) (above : t < a) (limit : ∀ y, c y → f y ≤ t) :
+    ¬ c x := by
+  intro passes
+  exact (not_le_of_gt above) (value ▸ limit x passes)
+
 theorem nonoptimalFromBetterFeasible {α β : Type} [Preorder β]
     (d : Set α) (f : α → β) (x y : α)
     (candidate : x ∈ d) (witness : y ∈ d) (better : f y < f x) :

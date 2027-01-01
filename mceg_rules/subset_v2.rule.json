@@ -1,0 +1,13 @@
+{
+  "format": "mceg-rule-v1",
+  "id": "logic.infeasibility_on_subset",
+  "revision": "2",
+  "vocabulary_sha256": "77d3f88b8410a0f2fa6c73a57f5558cb37235f82232c926bfcf30da4d33981d6",
+  "variables": {"a": "Domain", "b": "Domain", "f": "Score", "t": "Level"},
+  "premises": {
+    "inclusion": {"predicate": "Subset", "args": ["a", "b"]},
+    "excluded": {"predicate": "NoFeasibleAtOrBelow", "args": ["b", "f", "t"]}
+  },
+  "conclusion": {"predicate": "NoFeasibleAtOrBelow", "args": ["a", "f", "t"]},
+  "proof_reference": "MCEGRules.infeasibilityOnSubset"
+}
