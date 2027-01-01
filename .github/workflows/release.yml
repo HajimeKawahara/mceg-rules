@@ -58,7 +58,15 @@ jobs:
           python -m unittest discover -s tests -p test_failed_condition.py
           python -m unittest discover -s tests -p test_nonoptimal.py
           python -m unittest discover -s tests -p test_separated_bounds.py
+          python -m unittest discover -s tests -p test_screens.py
           cd "$RUNNER_TEMP"
+          python "$GITHUB_WORKSPACE/examples/screens.py" screens
+          mceg state screens/study.json --freeze screens.json
+          mceg state screens/study.json --verify screens.json --export portable
+          (cd portable && mceg state study.json --verify release.json --json) > three.json
+          for id in counterexample unique_minimizer subset; do
+            python "$GITHUB_WORKSPACE/mceg_rules/check.py" --state three.json --id "$id@1"
+          done
           python "$GITHUB_WORKSPACE/examples/lower_bound.py" pair
           mceg state pair/study.json --freeze record.json
           mceg state pair/study.json --verify record.json --export candidate

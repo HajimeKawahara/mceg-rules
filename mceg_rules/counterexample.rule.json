@@ -1,0 +1,15 @@
+{
+  "format": "mceg-rule-v1",
+  "id": "logic.nonimplication_from_counterexample",
+  "revision": "1",
+  "vocabulary_sha256": "50e193d014cc458ac070ae2533e501091b0db2e8a140c787b0ee1e8e09c1bc7c",
+  "variables": {"d": "Domain", "x": "Candidate", "p": "Condition", "q": "Condition"},
+  "guards": [{"different_refs": ["p", "q"]}],
+  "premises": {
+    "member": {"predicate": "Feasible", "args": ["x", "d"]},
+    "holds": {"predicate": "Satisfies", "args": ["x", "p"]},
+    "failure": {"predicate": "Fails", "args": ["x", "q"]}
+  },
+  "conclusion": {"predicate": "Nonimplication", "args": ["d", "p", "q"]},
+  "proof_reference": "MCEGRules.nonimplicationFromCounterexample"
+}

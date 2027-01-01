@@ -1,0 +1,18 @@
+{
+  "format": "mceg-vocabulary-v1",
+  "id": "optimization.strict_minimum",
+  "revision": "1",
+  "sorts": {
+    "Domain": "All eligible candidates in this comparison.",
+    "Candidate": "A candidate under this protocol.",
+    "Score": "One objective to minimize.",
+    "Level": "A score or bound with the same units and preorder."
+  },
+  "predicates": {
+    "Feasible": {"sorts": ["Candidate", "Domain"], "meaning": "The candidate belongs to the domain."},
+    "ScoreAtMost": {"sorts": ["Candidate", "Score", "Level"], "meaning": "The candidate's score is at most the upper bound."},
+    "StrictlyBelow": {"sorts": ["Level", "Level"], "meaning": "The first bound is strictly below the second."},
+    "LowerBoundOnOthers": {"sorts": ["Domain", "Candidate", "Score", "Level"], "meaning": "The lower bound applies to every other candidate in the domain."},
+    "UniqueMinimizer": {"sorts": ["Candidate", "Domain", "Score"], "meaning": "The candidate belongs to the domain and scores strictly below every other member."}
+  }
+}

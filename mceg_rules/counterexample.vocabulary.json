@@ -1,0 +1,16 @@
+{
+  "format": "mceg-vocabulary-v1",
+  "id": "logic.implication",
+  "revision": "1",
+  "sorts": {
+    "Domain": "The set of candidates covered by the proposed implication.",
+    "Candidate": "One candidate evaluated by both tests.",
+    "Condition": "A fixed predicate on candidates, including its evaluation protocol."
+  },
+  "predicates": {
+    "Feasible": {"sorts": ["Candidate", "Domain"], "meaning": "The candidate belongs to the domain."},
+    "Satisfies": {"sorts": ["Candidate", "Condition"], "meaning": "The condition holds on this candidate."},
+    "Fails": {"sorts": ["Candidate", "Condition"], "meaning": "The condition is false on this candidate. Missing evidence does not establish failure."},
+    "Nonimplication": {"sorts": ["Domain", "Condition", "Condition"], "meaning": "The first condition does not imply the second throughout this domain."}
+  }
+}

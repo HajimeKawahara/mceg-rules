@@ -1,0 +1,14 @@
+{
+  "format": "mceg-vocabulary-v1",
+  "id": "logic.restriction",
+  "revision": "1",
+  "sorts": {
+    "Domain": "A set of candidates in the same ambient space.",
+    "Score": "A fixed objective evaluated under the same protocol on both sets.",
+    "Level": "The common inclusive cutoff for the score."
+  },
+  "predicates": {
+    "Subset": {"sorts": ["Domain", "Domain"], "meaning": "Every member of the first set belongs to the second."},
+    "NoFeasibleAtOrBelow": {"sorts": ["Domain", "Score", "Level"], "meaning": "No member of the domain has a score at or below the cutoff."}
+  }
+}
